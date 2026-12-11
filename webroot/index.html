@@ -1,0 +1,1736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>RootShellRunner</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface-2: #1f2630;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #3fb950;
+      --accent-hover: #4cc960;
+      --blue: #58a6ff;
+      --warn: #d29922;
+      --warn-bg: rgba(210, 153, 34, 0.14);
+      --danger: #f85149;
+      --danger-bg: rgba(248, 81, 73, 0.14);
+      --ok-bg: rgba(63, 185, 80, 0.14);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.45;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      padding: calc(14px + env(safe-area-inset-top, 0px)) 14px calc(28px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 4px 2px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .version {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .pill .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+
+    .pill.ok {
+      border-color: rgba(63, 185, 80, 0.45);
+      background: var(--ok-bg);
+      color: #7ee787;
+    }
+
+    .pill.ok .dot {
+      background: var(--accent);
+    }
+
+    .pill.warn {
+      border-color: rgba(210, 153, 34, 0.45);
+      background: var(--warn-bg);
+      color: #f0c674;
+    }
+
+    .pill.warn .dot {
+      background: var(--warn);
+    }
+
+    .banner {
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      border: 1px solid rgba(210, 153, 34, 0.45);
+      background: var(--warn-bg);
+      color: #f2cc60;
+      font-size: 0.88rem;
+    }
+
+    .banner strong {
+      display: block;
+      margin-bottom: 3px;
+      color: #ffe28a;
+    }
+
+    .banner code {
+      font-family: var(--mono);
+      font-size: 0.83rem;
+      background: rgba(0, 0, 0, 0.25);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 650;
+    }
+
+    .card-subtitle {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    input[type="text"], textarea {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.92rem;
+      font-family: var(--sans);
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    textarea.code-input {
+      font-family: var(--mono);
+      font-size: 0.88rem;
+      min-height: 82px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+
+    input[type="text"]:focus, textarea:focus {
+      border-color: var(--blue);
+    }
+
+    .meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      min-height: 20px;
+    }
+
+    .hint-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.76rem;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-family: var(--mono);
+    }
+
+    .hint-tag.info {
+      background: rgba(88, 166, 255, 0.14);
+      color: #79c0ff;
+      border: 1px solid rgba(88, 166, 255, 0.35);
+    }
+
+    .hint-tag.danger {
+      background: var(--danger-bg);
+      color: #ff7b72;
+      border: 1px solid rgba(248, 81, 73, 0.45);
+    }
+
+    .btn-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 9px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    button.primary {
+      background: #238636;
+      border-color: #2ea043;
+      color: #ffffff;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: #2ea043;
+    }
+
+    button.secondary:hover:not(:disabled) {
+      background: #2b3441;
+    }
+
+    button.danger {
+      background: #da3633;
+      border-color: #f85149;
+      color: #ffffff;
+    }
+
+    button.danger:hover:not(:disabled) {
+      background: #f85149;
+    }
+
+    button.ghost {
+      background: transparent;
+      border-color: var(--border);
+      color: var(--muted);
+    }
+
+    button.ghost:hover:not(:disabled) {
+      color: var(--text);
+      background: var(--surface-2);
+    }
+
+    button.sm {
+      font-size: 0.78rem;
+      padding: 6px 10px;
+      border-radius: 7px;
+    }
+
+    .output-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .output-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.82rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+    }
+
+    .badge.ok {
+      color: #7ee787;
+      border-color: rgba(63, 185, 80, 0.45);
+      background: var(--ok-bg);
+    }
+
+    .badge.err {
+      color: #ff7b72;
+      border-color: rgba(248, 81, 73, 0.45);
+      background: var(--danger-bg);
+    }
+
+    .badge.boot {
+      color: #79c0ff;
+      border-color: rgba(88, 166, 255, 0.4);
+      background: rgba(88, 166, 255, 0.14);
+    }
+
+    .stream-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 4px;
+    }
+
+    pre.console {
+      margin: 0;
+      padding: 10px;
+      background: #090d12;
+      border: 1px solid #21262d;
+      border-radius: 7px;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 260px;
+      overflow: auto;
+      color: var(--text);
+    }
+
+    pre.console.stderr-has-content {
+      border-color: rgba(248, 81, 73, 0.4);
+      color: #ffa198;
+    }
+
+    pre.console.empty {
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .toggle-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .toggle-text strong {
+      font-size: 0.88rem;
+    }
+
+    .toggle-text span {
+      font-size: 0.77rem;
+      color: var(--muted);
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #30363d;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      left: 3px;
+      top: 3px;
+      background: #e6edf3;
+      border-radius: 50%;
+      transition: transform 0.15s ease;
+    }
+
+    .switch input:checked + .slider {
+      background: #238636;
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(20px);
+    }
+
+    .snippet-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .snippet-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .snippet-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .snippet-name {
+      font-weight: 650;
+      font-size: 0.94rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .snippet-cmd {
+      margin: 0;
+      padding: 8px 10px;
+      background: var(--surface);
+      border: 1px solid #21262d;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 0.81rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: #c9d1d9;
+    }
+
+    .snippet-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .inline-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 18px 12px;
+      color: var(--muted);
+      font-size: 0.86rem;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+    }
+
+    .example-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .example-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .example-item code {
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: #c9d1d9;
+      word-break: break-word;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%) translateY(16px);
+      background: #1f2630;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 0.83rem;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 60;
+      max-width: calc(100vw - 28px);
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 480px;
+      background: var(--surface);
+      border: 1px solid rgba(248, 81, 73, 0.55);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal h3 {
+      margin: 0;
+      font-size: 1.02rem;
+      color: #ff7b72;
+    }
+
+    .modal p {
+      margin: 0;
+      font-size: 0.87rem;
+      color: var(--text);
+    }
+
+    .modal ul {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 0.82rem;
+      color: #f2cc60;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    details summary {
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 650;
+      font-size: 0.96rem;
+    }
+
+    details summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details summary::after {
+      content: "+";
+      font-family: var(--mono);
+      font-size: 1.1rem;
+      color: var(--muted);
+    }
+
+    details[open] summary::after {
+      content: "-";
+    }
+
+    .details-body {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>RootShellRunner</h1>
+        <span class="version">v0.1.0</span>
+      </div>
+      <div id="bridgePill" class="pill warn" aria-live="polite">
+        <span class="dot"></span>
+        <span id="bridgePillText">Checking bridge...</span>
+      </div>
+    </header>
+
+    <div id="bridgeWarning" class="banner hidden" role="alert">
+      <strong>KernelSU / Magisk WebUI bridge (<code>ksu.exec</code>) unavailable</strong>
+      Open this WebUI from KernelSU Manager, APatch, KsuWebUIStandalone, or Magisk WebUIX to run root commands and save snippets to <code>/data/adb/rootshellrunner/snippets.json</code>.
+    </div>
+
+    <!-- Command Runner -->
+    <section class="card" aria-labelledby="runnerHeading">
+      <div class="card-header">
+        <div>
+          <h2 id="runnerHeading" class="card-title">Run Root Command</h2>
+          <div class="card-subtitle">Runs via root shell. Leading <code>adb shell </code> prefix is stripped automatically.</div>
+        </div>
+      </div>
+
+      <div>
+        <label for="cmdInput">Command</label>
+        <textarea
+          id="cmdInput"
+          class="code-input"
+          placeholder="e.g. id   or paste: adb shell settings get global settings_enable_monitor_phantom_procs"
+          autocapitalize="off"
+          autocorrect="off"
+          autocomplete="off"
+          spellcheck="false"
+        ></textarea>
+        <div class="meta-row" style="margin-top: 6px;">
+          <span id="cmdStrippedTag" class="hint-tag info hidden">Stripped leading "adb shell "</span>
+          <span id="cmdDangerTag" class="hint-tag danger hidden">Destructive command detected — confirmation required</span>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button id="runBtn" class="primary" type="button">Run as Root</button>
+        <button id="saveFromInputBtn" class="secondary" type="button">Save as Snippet</button>
+        <button id="clearInputBtn" class="ghost" type="button">Clear</button>
+      </div>
+
+      <div class="output-box" aria-live="polite">
+        <div class="output-meta">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span id="exitBadge" class="badge">Exit: —</span>
+            <span id="durationText" class="card-subtitle"></span>
+          </div>
+          <button id="copyOutputBtn" class="ghost sm" type="button">Copy Output</button>
+        </div>
+
+        <div>
+          <div class="stream-label"><span>stdout</span></div>
+          <pre id="stdoutPre" class="console empty">(no output yet)</pre>
+        </div>
+
+        <div>
+          <div class="stream-label"><span>stderr</span></div>
+          <pre id="stderrPre" class="console empty">(empty)</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Saved Snippets -->
+    <section class="card" aria-labelledby="snippetsHeading">
+      <div class="card-header">
+        <div>
+          <h2 id="snippetsHeading" class="card-title">Saved Snippets</h2>
+          <div class="card-subtitle">Persisted at <code>/data/adb/rootshellrunner/snippets.json</code> (survives module updates)</div>
+        </div>
+        <button id="reloadSnippetsBtn" class="ghost sm" type="button">Reload</button>
+      </div>
+
+      <form id="snippetForm" style="display:flex; flex-direction:column; gap:10px;">
+        <input type="hidden" id="editingSnippetId" value="" />
+        <div>
+          <label for="snippetName">Snippet Name</label>
+          <input
+            id="snippetName"
+            type="text"
+            placeholder="e.g. Disable phantom process monitor"
+            autocomplete="off"
+          />
+        </div>
+
+        <div>
+          <label for="snippetCmd">Snippet Command</label>
+          <textarea
+            id="snippetCmd"
+            class="code-input"
+            style="min-height:66px;"
+            placeholder="Shell command (leading adb shell prefix is stripped automatically)"
+            autocapitalize="off"
+            autocorrect="off"
+            autocomplete="off"
+            spellcheck="false"
+          ></textarea>
+          <div class="meta-row" style="margin-top: 6px;">
+            <span id="snippetStrippedTag" class="hint-tag info hidden">Stripped leading "adb shell "</span>
+            <span id="snippetDangerTag" class="hint-tag danger hidden">Destructive command detected</span>
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <div class="toggle-text">
+            <strong>Run on boot</strong>
+            <span>Executed sequentially by <code>service.sh</code> after <code>sys.boot_completed=1</code></span>
+          </div>
+          <label class="switch" style="margin:0;">
+            <input id="snippetBootToggle" type="checkbox" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="btn-row">
+          <button id="saveSnippetBtn" class="primary" type="submit">Add Snippet</button>
+          <button id="cancelEditBtn" class="ghost hidden" type="button">Cancel Edit</button>
+        </div>
+      </form>
+
+      <div id="snippetList" class="snippet-list">
+        <div class="empty-state">No saved snippets yet.</div>
+      </div>
+    </section>
+
+    <!-- Boot Log -->
+    <section class="card">
+      <details id="bootLogDetails">
+        <summary>Boot Execution Log (<code>/data/adb/rootshellrunner/boot.log</code>)</summary>
+        <div class="details-body">
+          <div class="btn-row">
+            <button id="loadBootLogBtn" class="secondary sm" type="button">Load Boot Log</button>
+            <button id="clearBootLogBtn" class="ghost sm" type="button">Clear Log</button>
+          </div>
+          <pre id="bootLogPre" class="console empty">(click "Load Boot Log" to view recent boot runs)</pre>
+        </div>
+      </details>
+    </section>
+
+    <!-- Examples / Help (Not Auto-Run) -->
+    <section class="card">
+      <details open>
+        <summary>Example Snippets (Help Only — Not Auto-Run)</summary>
+        <div class="details-body">
+          <div class="card-subtitle">
+            Reference examples for Android 12+ phantom process limits. These are <strong>never</strong> auto-run or pre-saved; click <em>Load to Input</em> or <em>Use in Snippet</em> to inspect before running or saving.
+          </div>
+          <div id="examplesList" class="example-list"></div>
+        </div>
+      </details>
+    </section>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirmModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <div class="modal">
+      <h3 id="confirmModalTitle">Confirm Destructive Command</h3>
+      <p id="confirmModalDesc">This command looks potentially destructive and will run with root privileges:</p>
+      <ul id="confirmModalReasons"></ul>
+      <pre id="confirmModalCmd" class="snippet-cmd"></pre>
+      <div class="modal-actions">
+        <button id="confirmCancelBtn" class="ghost" type="button">Cancel</button>
+        <button id="confirmProceedBtn" class="danger" type="button">Proceed</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const DATA_DIR = '/data/adb/rootshellrunner';
+      const SNIPPETS_PATH = DATA_DIR + '/snippets.json';
+      const BOOT_LOG_PATH = DATA_DIR + '/boot.log';
+
+      // Help-only examples (NEVER auto-run or auto-saved)
+      const EXAMPLE_SNIPPETS = [
+        {
+          name: 'Disable device_config sync for tests',
+          command: 'device_config set_sync_disabled_for_tests persistent'
+        },
+        {
+          name: 'Raise max phantom processes limit',
+          command: 'device_config put activity_manager max_phantom_processes 2147483647'
+        },
+        {
+          name: 'Disable phantom process monitoring',
+          command: 'settings put global settings_enable_monitor_phantom_procs false'
+        }
+      ];
+
+      // Destructive command pattern rules
+      const DESTRUCTIVE_PATTERNS = [
+        {
+          regex: /(?:^|[;&|\s])rm\s+[^\n]*(?:-[a-zA-Z]*[rf][a-zA-Z]*|--recursive|--force)/i,
+          reason: 'Recursive or forced file deletion (rm -rf / rm -r / rm -f)'
+        },
+        {
+          regex: /(?:^|[;&|\s])rm\s+[^\n]*(?:\s\/(?:\s|$)|\/(?:system|vendor|product|data|boot|dev|proc|sys|etc|sbin|apex)(?:\/|\s|$))/i,
+          reason: 'File deletion targeting a critical system partition or root path'
+        },
+        {
+          regex: /(?:^|[;&|\s])dd\s+/i,
+          reason: 'Raw block/file copy utility (dd)'
+        },
+        {
+          regex: /\b(?:mkfs(?:\.[a-z0-9_]+)?|mke2fs|make_ext4fs|mkswap|wipefs|blkdiscard)\b/i,
+          reason: 'Filesystem creation or block wipe utility (mkfs / wipefs / blkdiscard)'
+        },
+        {
+          regex: /\b(?:fdisk|gdisk|sgdisk|parted)\b/i,
+          reason: 'Disk partition table modification tool'
+        },
+        {
+          regex: /\b(?:reboot|poweroff|halt|shutdown)\b/i,
+          reason: 'Device reboot or shutdown command'
+        },
+        {
+          regex: /\bsvc\s+power\s+(?:reboot|shutdown)\b|\bsetprop\s+sys\.powerctl\b/i,
+          reason: 'Android power control / reboot trigger'
+        },
+        {
+          regex: /\b(?:fastboot|flash_image|erase_image)\b|--wipe[_a-z]*/i,
+          reason: 'Partition flashing or device wipe command'
+        },
+        {
+          regex: />>?\s*\/dev\/block\//i,
+          reason: 'Direct redirection to a raw /dev/block device'
+        },
+        {
+          regex: /\b(?:chmod|chown)\s+[^\n]*-R\s+[^\n]*(?:\s\/(?:\s|$)|\/(?:system|vendor|data|boot)(?:\/|\s|$))/i,
+          reason: 'Recursive permission/ownership change on a critical system path'
+        },
+        {
+          regex: /:\(\)\s*\{/,
+          reason: 'Shell fork bomb pattern'
+        }
+      ];
+
+      // DOM refs
+      const bridgePill = document.getElementById('bridgePill');
+      const bridgePillText = document.getElementById('bridgePillText');
+      const bridgeWarning = document.getElementById('bridgeWarning');
+
+      const cmdInput = document.getElementById('cmdInput');
+      const cmdStrippedTag = document.getElementById('cmdStrippedTag');
+      const cmdDangerTag = document.getElementById('cmdDangerTag');
+      const runBtn = document.getElementById('runBtn');
+      const saveFromInputBtn = document.getElementById('saveFromInputBtn');
+      const clearInputBtn = document.getElementById('clearInputBtn');
+
+      const exitBadge = document.getElementById('exitBadge');
+      const durationText = document.getElementById('durationText');
+      const stdoutPre = document.getElementById('stdoutPre');
+      const stderrPre = document.getElementById('stderrPre');
+      const copyOutputBtn = document.getElementById('copyOutputBtn');
+
+      const snippetForm = document.getElementById('snippetForm');
+      const editingSnippetId = document.getElementById('editingSnippetId');
+      const snippetName = document.getElementById('snippetName');
+      const snippetCmd = document.getElementById('snippetCmd');
+      const snippetStrippedTag = document.getElementById('snippetStrippedTag');
+      const snippetDangerTag = document.getElementById('snippetDangerTag');
+      const snippetBootToggle = document.getElementById('snippetBootToggle');
+      const saveSnippetBtn = document.getElementById('saveSnippetBtn');
+      const cancelEditBtn = document.getElementById('cancelEditBtn');
+      const reloadSnippetsBtn = document.getElementById('reloadSnippetsBtn');
+      const snippetList = document.getElementById('snippetList');
+
+      const loadBootLogBtn = document.getElementById('loadBootLogBtn');
+      const clearBootLogBtn = document.getElementById('clearBootLogBtn');
+      const bootLogPre = document.getElementById('bootLogPre');
+      const examplesList = document.getElementById('examplesList');
+
+      const confirmModalBackdrop = document.getElementById('confirmModalBackdrop');
+      const confirmModalTitle = document.getElementById('confirmModalTitle');
+      const confirmModalDesc = document.getElementById('confirmModalDesc');
+      const confirmModalReasons = document.getElementById('confirmModalReasons');
+      const confirmModalCmd = document.getElementById('confirmModalCmd');
+      const confirmCancelBtn = document.getElementById('confirmCancelBtn');
+      const confirmProceedBtn = document.getElementById('confirmProceedBtn');
+
+      const toastEl = document.getElementById('toast');
+
+      let snippets = [];
+      let isExecuting = false;
+      let lastOutputText = '';
+      let toastTimer = null;
+      let cbSeq = 0;
+
+      // ---------- Bridge API (KernelSU / Magisk WebUI ksu.exec) ----------
+
+      function hasKsuBridge() {
+        return typeof window.ksu !== 'undefined' && typeof window.ksu.exec === 'function';
+      }
+
+      function ksuExec(command, options) {
+        return new Promise(function (resolve, reject) {
+          if (!hasKsuBridge()) {
+            reject(new Error('KernelSU/Magisk WebUI bridge (ksu.exec) is unavailable. Open this WebUI inside KernelSU, APatch, KsuWebUIStandalone, or Magisk WebUIX.'));
+            return;
+          }
+          const cbName = 'rsr_exec_cb_' + Date.now() + '_' + (++cbSeq);
+          const cleanup = function () {
+            try {
+              delete window[cbName];
+            } catch (_) {
+              window[cbName] = undefined;
+            }
+          };
+          window[cbName] = function (errno, stdout, stderr) {
+            cleanup();
+            resolve({
+              errno: typeof errno === 'number' ? errno : (parseInt(errno, 10) || 0),
+              stdout: stdout == null ? '' : String(stdout),
+              stderr: stderr == null ? '' : String(stderr)
+            });
+          };
+          try {
+            window.ksu.exec(command, JSON.stringify(options || {}), cbName);
+          } catch (err) {
+            cleanup();
+            reject(err);
+          }
+        });
+      }
+
+      function utf8ToBase64(str) {
+        if (typeof TextEncoder !== 'undefined') {
+          const bytes = new TextEncoder().encode(str);
+          let bin = '';
+          for (let i = 0; i < bytes.length; i++) {
+            bin += String.fromCharCode(bytes[i]);
+          }
+          return btoa(bin);
+        }
+        return btoa(unescape(encodeURIComponent(str)));
+      }
+
+      // ---------- Command Normalization & Safety ----------
+
+      function stripAdbShellPrefix(raw) {
+        const text = String(raw || '');
+        const lines = text.split('\n');
+        let changed = false;
+        const cleaned = lines.map(function (line) {
+          const next = line.replace(/^\s*adb(?:\s+(?:-[de]|-s\s+\S+))?\s+shell\s+/i, '');
+          if (next !== line) changed = true;
+          return next;
+        }).join('\n');
+        return { text: cleaned, changed: changed };
+      }
+
+      function detectDestructiveReasons(command) {
+        const cmd = String(command || '');
+        const reasons = [];
+        for (let i = 0; i < DESTRUCTIVE_PATTERNS.length; i++) {
+          if (DESTRUCTIVE_PATTERNS[i].regex.test(cmd)) {
+            reasons.push(DESTRUCTIVE_PATTERNS[i].reason);
+          }
+        }
+        return reasons;
+      }
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toastEl.classList.remove('show');
+        }, 2600);
+      }
+
+      function confirmDialog(opts) {
+        return new Promise(function (resolve) {
+          confirmModalTitle.textContent = opts.title || 'Confirm Action';
+          confirmModalDesc.textContent = opts.description || '';
+          confirmModalReasons.innerHTML = '';
+          const reasons = opts.reasons || [];
+          if (reasons.length > 0) {
+            confirmModalReasons.classList.remove('hidden');
+            reasons.forEach(function (r) {
+              const li = document.createElement('li');
+              li.textContent = r;
+              confirmModalReasons.appendChild(li);
+            });
+          } else {
+            confirmModalReasons.classList.add('hidden');
+          }
+
+          if (opts.command) {
+            confirmModalCmd.textContent = opts.command;
+            confirmModalCmd.classList.remove('hidden');
+          } else {
+            confirmModalCmd.classList.add('hidden');
+          }
+
+          confirmProceedBtn.textContent = opts.proceedLabel || 'Proceed';
+          confirmModalBackdrop.classList.remove('hidden');
+
+          const finish = function (accepted) {
+            confirmModalBackdrop.classList.add('hidden');
+            confirmCancelBtn.removeEventListener('click', onCancel);
+            confirmProceedBtn.removeEventListener('click', onProceed);
+            confirmModalBackdrop.removeEventListener('click', onBackdrop);
+            document.removeEventListener('keydown', onKey);
+            resolve(accepted);
+          };
+
+          const onCancel = function () { finish(false); };
+          const onProceed = function () { finish(true); };
+          const onBackdrop = function (e) {
+            if (e.target === confirmModalBackdrop) finish(false);
+          };
+          const onKey = function (e) {
+            if (e.key === 'Escape') finish(false);
+          };
+
+          confirmCancelBtn.addEventListener('click', onCancel);
+          confirmProceedBtn.addEventListener('click', onProceed);
+          confirmModalBackdrop.addEventListener('click', onBackdrop);
+          document.addEventListener('keydown', onKey);
+          confirmCancelBtn.focus();
+        });
+      }
+
+      async function confirmIfDestructive(command, contextLabel) {
+        const reasons = detectDestructiveReasons(command);
+        if (reasons.length === 0) return true;
+        return confirmDialog({
+          title: contextLabel === 'boot'
+            ? 'Confirm Destructive Boot Snippet'
+            : 'Confirm Destructive Root Command',
+          description: contextLabel === 'boot'
+            ? 'Enabling Run on Boot for a destructive command can cause a bootloop or permanent data loss on every reboot.'
+            : 'This command looks potentially destructive and will execute with full root privileges.',
+          reasons: reasons,
+          command: command,
+          proceedLabel: contextLabel === 'boot' ? 'Enable Run on Boot' : 'Run Anyway'
+        });
+      }
+
+      // ---------- UI Helpers ----------
+
+      function updateBridgeStatus() {
+        if (hasKsuBridge()) {
+          bridgePill.className = 'pill ok';
+          bridgePillText.textContent = 'Bridge Ready (root)';
+          bridgeWarning.classList.add('hidden');
+        } else {
+          bridgePill.className = 'pill warn';
+          bridgePillText.textContent = 'Bridge Unavailable';
+          bridgeWarning.classList.remove('hidden');
+        }
+      }
+
+      function bindAutoStrip(textareaEl, strippedTagEl, dangerTagEl) {
+        let stripNoticeTimer = null;
+
+        const updateDangerBadge = function () {
+          const reasons = detectDestructiveReasons(textareaEl.value);
+          dangerTagEl.classList.toggle('hidden', reasons.length === 0);
+        };
+
+        const applyStrip = function (onlyWhenFollowedByText) {
+          const current = textareaEl.value;
+          if (onlyWhenFollowedByText) {
+            // Avoid interrupting while the user is still typing "adb shell " before typing the command
+            const hasCmdAfterPrefix = current.split('\n').some(function (line) {
+              return /^\s*adb(?:\s+(?:-[de]|-s\s+\S+))?\s+shell\s+\S/i.test(line);
+            });
+            if (!hasCmdAfterPrefix) {
+              updateDangerBadge();
+              return;
+            }
+          }
+          const result = stripAdbShellPrefix(current);
+          if (result.changed) {
+            textareaEl.value = result.text;
+            strippedTagEl.classList.remove('hidden');
+            if (stripNoticeTimer) clearTimeout(stripNoticeTimer);
+            stripNoticeTimer = setTimeout(function () {
+              strippedTagEl.classList.add('hidden');
+            }, 4000);
+          }
+          updateDangerBadge();
+        };
+
+        textareaEl.addEventListener('paste', function () {
+          setTimeout(function () { applyStrip(false); }, 0);
+        });
+        textareaEl.addEventListener('input', function () {
+          applyStrip(true);
+        });
+        textareaEl.addEventListener('blur', function () {
+          applyStrip(false);
+        });
+
+        return { updateDangerBadge: updateDangerBadge, applyStrip: function () { applyStrip(false); } };
+      }
+
+      const cmdInputHelper = bindAutoStrip(cmdInput, cmdStrippedTag, cmdDangerTag);
+      const snippetCmdHelper = bindAutoStrip(snippetCmd, snippetStrippedTag, snippetDangerTag);
+
+      function renderOutput(opts) {
+        const errno = opts.errno;
+        const stdout = opts.stdout || '';
+        const stderr = opts.stderr || '';
+        const elapsedMs = opts.elapsedMs;
+
+        if (errno === null || errno === undefined) {
+          exitBadge.className = 'badge';
+          exitBadge.textContent = 'Exit: —';
+        } else if (errno === 0) {
+          exitBadge.className = 'badge ok';
+          exitBadge.textContent = 'Exit: 0';
+        } else {
+          exitBadge.className = 'badge err';
+          exitBadge.textContent = 'Exit: ' + errno;
+        }
+
+        durationText.textContent = typeof elapsedMs === 'number' ? (elapsedMs + ' ms') : '';
+
+        if (stdout.length > 0) {
+          stdoutPre.textContent = stdout;
+          stdoutPre.className = 'console';
+        } else {
+          stdoutPre.textContent = '(empty)';
+          stdoutPre.className = 'console empty';
+        }
+
+        if (stderr.length > 0) {
+          stderrPre.textContent = stderr;
+          stderrPre.className = 'console stderr-has-content';
+        } else {
+          stderrPre.textContent = '(empty)';
+          stderrPre.className = 'console empty';
+        }
+
+        lastOutputText =
+          'Exit: ' + (errno == null ? 'N/A' : errno) + '\n' +
+          '--- stdout ---\n' + stdout + '\n' +
+          '--- stderr ---\n' + stderr;
+      }
+
+      async function executeCommand(rawCmd) {
+        if (isExecuting) return;
+        const normalized = stripAdbShellPrefix(rawCmd).text.trim();
+        if (!normalized) {
+          showToast('Enter a shell command first.');
+          return;
+        }
+
+        const ok = await confirmIfDestructive(normalized, 'run');
+        if (!ok) {
+          showToast('Command cancelled.');
+          return;
+        }
+
+        if (!hasKsuBridge()) {
+          renderOutput({
+            errno: -1,
+            stdout: '',
+            stderr: 'KernelSU/Magisk WebUI bridge (ksu.exec) is unavailable. Open this page in KernelSU, APatch, KsuWebUIStandalone, or Magisk WebUIX to execute root commands.',
+            elapsedMs: 0
+          });
+          showToast('Bridge unavailable');
+          return;
+        }
+
+        isExecuting = true;
+        runBtn.disabled = true;
+        runBtn.textContent = 'Running...';
+        exitBadge.className = 'badge';
+        exitBadge.textContent = 'Running...';
+        durationText.textContent = '';
+
+        const started = Date.now();
+        try {
+          const res = await ksuExec(normalized);
+          renderOutput({
+            errno: res.errno,
+            stdout: res.stdout,
+            stderr: res.stderr,
+            elapsedMs: Date.now() - started
+          });
+        } catch (err) {
+          renderOutput({
+            errno: -1,
+            stdout: '',
+            stderr: (err && err.message) ? err.message : String(err),
+            elapsedMs: Date.now() - started
+          });
+        } finally {
+          isExecuting = false;
+          runBtn.disabled = false;
+          runBtn.textContent = 'Run as Root';
+        }
+      }
+
+      // ---------- Snippets Persistence (/data/adb/rootshellrunner/snippets.json) ----------
+
+      async function loadSnippets() {
+        if (!hasKsuBridge()) {
+          renderSnippets();
+          return;
+        }
+        try {
+          const res = await ksuExec('if [ -f "' + SNIPPETS_PATH + '" ]; then cat "' + SNIPPETS_PATH + '"; else echo "[]"; fi');
+          if (res.errno !== 0) {
+            showToast('Failed to read snippets: ' + (res.stderr || ('exit ' + res.errno)));
+            return;
+          }
+          const raw = (res.stdout || '').trim() || '[]';
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed)) {
+            throw new Error('snippets.json root must be a JSON array');
+          }
+          snippets = parsed.map(function (item, i) {
+            return {
+              id: String(item.id || ('snip_' + Date.now() + '_' + i)),
+              name: String(item.name || ('Snippet ' + (i + 1))),
+              command: String(item.command || ''),
+              run_on_boot: Boolean(item.run_on_boot || item.runOnBoot)
+            };
+          });
+          renderSnippets();
+        } catch (err) {
+          showToast('Could not load snippets: ' + (err && err.message ? err.message : String(err)));
+        }
+      }
+
+      async function persistSnippets(nextList) {
+        if (!hasKsuBridge()) {
+          showToast('Bridge unavailable: cannot save to ' + SNIPPETS_PATH);
+          return false;
+        }
+        const payload = JSON.stringify(nextList, null, 2) + '\n';
+        const b64 = utf8ToBase64(payload);
+        const tmpPath = SNIPPETS_PATH + '.tmp';
+        const saveCmd =
+          'mkdir -p "' + DATA_DIR + '" && chmod 700 "' + DATA_DIR + '" && ' +
+          'printf \'%s\' \'' + b64 + '\' | base64 -d > "' + tmpPath + '" && ' +
+          'chmod 600 "' + tmpPath + '" && ' +
+          'mv "' + tmpPath + '" "' + SNIPPETS_PATH + '"';
+
+        try {
+          const res = await ksuExec(saveCmd);
+          if (res.errno !== 0) {
+            showToast('Save failed: ' + (res.stderr || ('exit ' + res.errno)));
+            return false;
+          }
+          snippets = nextList;
+          renderSnippets();
+          return true;
+        } catch (err) {
+          showToast('Save error: ' + (err && err.message ? err.message : String(err)));
+          return false;
+        }
+      }
+
+      function resetSnippetForm() {
+        editingSnippetId.value = '';
+        snippetName.value = '';
+        snippetCmd.value = '';
+        snippetBootToggle.checked = false;
+        saveSnippetBtn.textContent = 'Add Snippet';
+        cancelEditBtn.classList.add('hidden');
+        snippetStrippedTag.classList.add('hidden');
+        snippetDangerTag.classList.add('hidden');
+      }
+
+      function renderSnippets() {
+        snippetList.innerHTML = '';
+        if (snippets.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-state';
+          empty.textContent = hasKsuBridge()
+            ? 'No saved snippets yet. Add one above or load an example below.'
+            : 'Saved snippets require the KernelSU/Magisk WebUI bridge to read /data/adb/rootshellrunner/snippets.json.';
+          snippetList.appendChild(empty);
+          return;
+        }
+
+        snippets.forEach(function (snip) {
+          const card = document.createElement('div');
+          card.className = 'snippet-item';
+
+          const top = document.createElement('div');
+          top.className = 'snippet-top';
+
+          const titleWrap = document.createElement('div');
+          titleWrap.className = 'snippet-name';
+          const nameSpan = document.createElement('span');
+          nameSpan.textContent = snip.name;
+          titleWrap.appendChild(nameSpan);
+
+          if (snip.run_on_boot) {
+            const bootBadge = document.createElement('span');
+            bootBadge.className = 'badge boot';
+            bootBadge.textContent = 'ON BOOT';
+            titleWrap.appendChild(bootBadge);
+          }
+
+          if (detectDestructiveReasons(snip.command).length > 0) {
+            const warnBadge = document.createElement('span');
+            warnBadge.className = 'badge err';
+            warnBadge.textContent = 'CAUTION';
+            titleWrap.appendChild(warnBadge);
+          }
+
+          top.appendChild(titleWrap);
+          card.appendChild(top);
+
+          const cmdPre = document.createElement('pre');
+          cmdPre.className = 'snippet-cmd';
+          cmdPre.textContent = snip.command;
+          card.appendChild(cmdPre);
+
+          const actions = document.createElement('div');
+          actions.className = 'snippet-actions';
+
+          const btnGroup = document.createElement('div');
+          btnGroup.className = 'btn-row';
+
+          const runOneBtn = document.createElement('button');
+          runOneBtn.type = 'button';
+          runOneBtn.className = 'primary sm';
+          runOneBtn.textContent = 'Run';
+          runOneBtn.addEventListener('click', function () {
+            cmdInput.value = snip.command;
+            cmdInputHelper.updateDangerBadge();
+            executeCommand(snip.command);
+          });
+
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'secondary sm';
+          editBtn.textContent = 'Edit';
+          editBtn.addEventListener('click', function () {
+            editingSnippetId.value = snip.id;
+            snippetName.value = snip.name;
+            snippetCmd.value = snip.command;
+            snippetBootToggle.checked = Boolean(snip.run_on_boot);
+            saveSnippetBtn.textContent = 'Update Snippet';
+            cancelEditBtn.classList.remove('hidden');
+            snippetCmdHelper.updateDangerBadge();
+            snippetForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'ghost sm';
+          delBtn.textContent = 'Delete';
+          delBtn.addEventListener('click', async function () {
+            const confirmed = await confirmDialog({
+              title: 'Delete Snippet',
+              description: 'Remove "' + snip.name + '" from ' + SNIPPETS_PATH + '?',
+              command: snip.command,
+              proceedLabel: 'Delete'
+            });
+            if (!confirmed) return;
+            const next = snippets.filter(function (item) { return item.id !== snip.id; });
+            const saved = await persistSnippets(next);
+            if (saved) {
+              if (editingSnippetId.value === snip.id) resetSnippetForm();
+              showToast('Snippet deleted.');
+            }
+          });
+
+          btnGroup.appendChild(runOneBtn);
+          btnGroup.appendChild(editBtn);
+          btnGroup.appendChild(delBtn);
+
+          const bootToggleWrap = document.createElement('label');
+          bootToggleWrap.className = 'inline-toggle';
+          bootToggleWrap.style.margin = '0';
+          const bootText = document.createElement('span');
+          bootText.textContent = 'Run on boot';
+          const switchLabel = document.createElement('span');
+          switchLabel.className = 'switch';
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.checked = Boolean(snip.run_on_boot);
+          const slider = document.createElement('span');
+          slider.className = 'slider';
+          switchLabel.appendChild(checkbox);
+          switchLabel.appendChild(slider);
+          bootToggleWrap.appendChild(bootText);
+          bootToggleWrap.appendChild(switchLabel);
+
+          checkbox.addEventListener('change', async function () {
+            const wantBoot = checkbox.checked;
+            if (wantBoot) {
+              const ok = await confirmIfDestructive(snip.command, 'boot');
+              if (!ok) {
+                checkbox.checked = false;
+                return;
+              }
+            }
+            const next = snippets.map(function (item) {
+              if (item.id === snip.id) {
+                return Object.assign({}, item, { run_on_boot: wantBoot });
+              }
+              return item;
+            });
+            const saved = await persistSnippets(next);
+            if (!saved) {
+              checkbox.checked = !wantBoot;
+            } else {
+              showToast(wantBoot ? 'Enabled run on boot.' : 'Disabled run on boot.');
+            }
+          });
+
+          actions.appendChild(btnGroup);
+          actions.appendChild(bootToggleWrap);
+          card.appendChild(actions);
+
+          snippetList.appendChild(card);
+        });
+      }
+
+      // ---------- Examples Section (Help Only) ----------
+
+      function renderExamples() {
+        examplesList.innerHTML = '';
+        EXAMPLE_SNIPPETS.forEach(function (ex) {
+          const item = document.createElement('div');
+          item.className = 'example-item';
+
+          const title = document.createElement('strong');
+          title.style.fontSize = '0.86rem';
+          title.textContent = ex.name;
+
+          const code = document.createElement('code');
+          code.textContent = ex.command;
+
+          const btns = document.createElement('div');
+          btns.className = 'btn-row';
+
+          const loadInputBtn = document.createElement('button');
+          loadInputBtn.type = 'button';
+          loadInputBtn.className = 'secondary sm';
+          loadInputBtn.textContent = 'Load to Input';
+          loadInputBtn.addEventListener('click', function () {
+            cmdInput.value = ex.command;
+            cmdInputHelper.updateDangerBadge();
+            cmdInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            showToast('Loaded example into command input (not executed).');
+          });
+
+          const loadSnippetBtn = document.createElement('button');
+          loadSnippetBtn.type = 'button';
+          loadSnippetBtn.className = 'ghost sm';
+          loadSnippetBtn.textContent = 'Use in Snippet';
+          loadSnippetBtn.addEventListener('click', function () {
+            editingSnippetId.value = '';
+            snippetName.value = ex.name;
+            snippetCmd.value = ex.command;
+            snippetBootToggle.checked = false;
+            saveSnippetBtn.textContent = 'Add Snippet';
+            cancelEditBtn.classList.add('hidden');
+            snippetCmdHelper.updateDangerBadge();
+            snippetForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            showToast('Loaded example into snippet form (not saved yet).');
+          });
+
+          btns.appendChild(loadInputBtn);
+          btns.appendChild(loadSnippetBtn);
+
+          item.appendChild(title);
+          item.appendChild(code);
+          item.appendChild(btns);
+          examplesList.appendChild(item);
+        });
+      }
+
+      // ---------- Boot Log ----------
+
+      async function loadBootLog() {
+        if (!hasKsuBridge()) {
+          bootLogPre.textContent = 'KernelSU/Magisk WebUI bridge (ksu.exec) is unavailable.';
+          bootLogPre.className = 'console empty';
+          return;
+        }
+        try {
+          const res = await ksuExec('if [ -f "' + BOOT_LOG_PATH + '" ]; then tail -n 200 "' + BOOT_LOG_PATH + '"; fi');
+          if (res.errno !== 0) {
+            bootLogPre.textContent = 'Error reading boot log: ' + (res.stderr || ('exit ' + res.errno));
+            bootLogPre.className = 'console stderr-has-content';
+            return;
+          }
+          const txt = (res.stdout || '').trim();
+          if (txt) {
+            bootLogPre.textContent = txt;
+            bootLogPre.className = 'console';
+          } else {
+            bootLogPre.textContent = '(boot.log is empty or has not run yet)';
+            bootLogPre.className = 'console empty';
+          }
+        } catch (err) {
+          bootLogPre.textContent = 'Error: ' + (err && err.message ? err.message : String(err));
+          bootLogPre.className = 'console stderr-has-content';
+        }
+      }
+
+      async function clearBootLog() {
+        if (!hasKsuBridge()) {
+          showToast('Bridge unavailable.');
+          return;
+        }
+        const res = await ksuExec('rm -f "' + BOOT_LOG_PATH + '"');
+        if (res.errno === 0) {
+          bootLogPre.textContent = '(boot.log cleared)';
+          bootLogPre.className = 'console empty';
+          showToast('Boot log cleared.');
+        } else {
+          showToast('Failed to clear boot log.');
+        }
+      }
+
+      // ---------- Event Listeners ----------
+
+      runBtn.addEventListener('click', function () {
+        cmdInputHelper.applyStrip();
+        executeCommand(cmdInput.value);
+      });
+
+      cmdInput.addEventListener('keydown', function (e) {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+          e.preventDefault();
+          cmdInputHelper.applyStrip();
+          executeCommand(cmdInput.value);
+        }
+      });
+
+      saveFromInputBtn.addEventListener('click', function () {
+        cmdInputHelper.applyStrip();
+        const cmd = cmdInput.value.trim();
+        if (!cmd) {
+          showToast('Enter a command first.');
+          return;
+        }
+        editingSnippetId.value = '';
+        snippetCmd.value = cmd;
+        snippetBootToggle.checked = false;
+        saveSnippetBtn.textContent = 'Add Snippet';
+        cancelEditBtn.classList.add('hidden');
+        snippetCmdHelper.updateDangerBadge();
+        snippetName.focus();
+        snippetForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+
+      clearInputBtn.addEventListener('click', function () {
+        cmdInput.value = '';
+        cmdStrippedTag.classList.add('hidden');
+        cmdDangerTag.classList.add('hidden');
+        cmdInput.focus();
+      });
+
+      copyOutputBtn.addEventListener('click', function () {
+        if (!lastOutputText) {
+          showToast('No output to copy yet.');
+          return;
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(lastOutputText).then(function () {
+            showToast('Output copied to clipboard.');
+          }).catch(function () {
+            showToast('Clipboard copy blocked in this WebView.');
+          });
+        } else {
+          showToast('Clipboard API not available.');
+        }
+      });
+
+      snippetForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        snippetCmdHelper.applyStrip();
+        const name = snippetName.value.trim();
+        const command = stripAdbShellPrefix(snippetCmd.value).text.trim();
+        const runOnBoot = snippetBootToggle.checked;
+
+        if (!name) {
+          showToast('Please enter a snippet name.');
+          snippetName.focus();
+          return;
+        }
+        if (!command) {
+          showToast('Please enter a command for the snippet.');
+          snippetCmd.focus();
+          return;
+        }
+        if (runOnBoot) {
+          const ok = await confirmIfDestructive(command, 'boot');
+          if (!ok) return;
+        }
+
+        const editId = editingSnippetId.value;
+        let nextList;
+        if (editId) {
+          nextList = snippets.map(function (item) {
+            if (item.id === editId) {
+              return { id: editId, name: name, command: command, run_on_boot: runOnBoot };
+            }
+            return item;
+          });
+        } else {
+          const newItem = {
+            id: 'snip_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
+            name: name,
+            command: command,
+            run_on_boot: runOnBoot
+          };
+          nextList = snippets.concat([newItem]);
+        }
+
+        const saved = await persistSnippets(nextList);
+        if (saved) {
+          showToast(editId ? 'Snippet updated.' : 'Snippet saved.');
+          resetSnippetForm();
+        }
+      });
+
+      cancelEditBtn.addEventListener('click', resetSnippetForm);
+      reloadSnippetsBtn.addEventListener('click', loadSnippets);
+      loadBootLogBtn.addEventListener('click', loadBootLog);
+      clearBootLogBtn.addEventListener('click', clearBootLog);
+
+      // Expose testable helpers on window.__RSR__ (non-intrusive)
+      window.__RSR__ = {
+        stripAdbShellPrefix: stripAdbShellPrefix,
+        detectDestructiveReasons: detectDestructiveReasons,
+        hasKsuBridge: hasKsuBridge,
+        EXAMPLE_SNIPPETS: EXAMPLE_SNIPPETS
+      };
+
+      // Initial render
+      updateBridgeStatus();
+      renderExamples();
+      loadSnippets();
+    })();
+  </script>
+</body>
+</html>
