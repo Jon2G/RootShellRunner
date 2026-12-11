@@ -1,0 +1,6 @@
+id=rootshellrunner
+name=RootShellRunner
+version=v0.1.0
+versionCode=1
+author=Jon2G
+description=Run root shell commands on demand or on boot via Magisk/KernelSU WebUI with saved snippets and automatic adb shell prefix stripping.
