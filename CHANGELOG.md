@@ -2,6 +2,16 @@
 
 All notable changes to RootShellRunner will be documented in this file.
 
+## [v0.1.1] - 2026-12-15
+
+### Changed
+- Extended `stripAdbShellPrefix()` in `webroot/index.html` from a line-start regex to a single quote-aware left-to-right scan that strips `adb shell` (including `-d`, `-e`, and `-s <serial>`) and bare `shell` prefixes at any shell command position (start of input/line, after `;`, `&&`, `||`, `|`, `&`, `(`, `{`, shell control keywords such as `do`/`then`/`else`/`elif`/`if`/`while`/`until`/`!`/`time`, and inside `$(...)` / backticks) while leaving quoted strings and argument-position occurrences untouched (#3).
+- Updated input/snippet prefix-stripping hint strings so they reflect stripping in any command position rather than only leading prefixes.
+
+### Added
+- Displayed the executed (normalized) command in the runner output box (with a `normalized` indicator when prefixes were stripped) and included it in **Copy Output** so users always see what actually ran (#3).
+- Added unit and UI test suite in `tests/normalizer.test.js`.
+
 ## [v0.1.0] - 2026-12-10
 
 ### Added
