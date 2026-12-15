@@ -8,7 +8,7 @@ A **Magisk / KernelSU / APatch** root module for running root shell commands on 
 - **WebUI Console (`webroot/index.html`)**:
   - Command input with live `stdout`, `stderr`, exit code, and execution duration.
   - Graceful fallback warning when the `ksu.exec` bridge is unavailable (e.g., opened in a standard browser).
-  - Automatic stripping of leading `adb shell ` prefixes when pasting or typing commands.
+  - Automatic stripping of `adb shell` / `shell` prefixes at any command position (while preserving quoted strings and arguments), with the executed normalized command shown in output.
   - Destructive command confirmation modal (`rm -rf`, `dd`, `mkfs`, `reboot`, `poweroff`, raw `/dev/block` writes, etc.) before running or enabling on boot.
   - Built-in boot log viewer (`/data/adb/rootshellrunner/boot.log`).
 - **Persistent Saved Snippets**:
@@ -28,7 +28,7 @@ A **Magisk / KernelSU / APatch** root module for running root shell commands on 
 
 ## Installation & Updates
 
-1. Download or build `dist/RootShellRunner-v0.1.0.zip`.
+1. Download or build `dist/RootShellRunner-v0.1.1.zip`.
 2. Flash the zip in KernelSU Manager, APatch, or Magisk Manager.
 3. Reboot your device.
 4. Open the **RootShellRunner** WebUI from your root manager (or WebUI companion app).
@@ -48,7 +48,7 @@ device_config put activity_manager max_phantom_processes 2147483647
 settings put global settings_enable_monitor_phantom_procs false
 ```
 
-If you paste commands starting with `adb shell ` (for example, `adb shell settings put global settings_enable_monitor_phantom_procs false`), RootShellRunner automatically strips the leading `adb shell ` prefix.
+If you paste commands containing `adb shell ` or bare `shell ` prefixes at command positions (for example, `adb shell settings put global settings_enable_monitor_phantom_procs false` or inside a `for ...; do shell pm grant ...; done` loop), RootShellRunner automatically strips those prefixes without touching quoted strings or arguments.
 
 ## Building from Source
 
@@ -60,7 +60,7 @@ chmod +x build.sh
 This validates the module layout and creates:
 
 ```text
-dist/RootShellRunner-v0.1.0.zip
+dist/RootShellRunner-v0.1.1.zip
 ```
 
 ## Module Layout
